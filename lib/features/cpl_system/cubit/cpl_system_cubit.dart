@@ -1104,9 +1104,34 @@ class CplSystemCubit extends Cubit<CplSystemState> {
     final updated = [entry, ...state.auditLogs];
     emit(state.copyWith(auditLogs: updated));
 
+    _safeBackgroundRequest((dio) => dio.post('/audit/logs', data: entry.toJson()));
+  }
+
+  Future<void> _safeBackgroundRequest(
+    Future<Response<dynamic>> Function(Dio dio) request,
+  ) async {
+    final dio = _dioClient?.dio;
+    if (dio == null) return;
     try {
-      _dioClient?.dio.post('/audit/logs', data: entry.toJson()).catchError((_) {});
+      await request(dio);
     } catch (_) {}
+  }
+
+  String _ptwActionForStatus(String status) {
+    switch (status.trim().toLowerCase()) {
+      case 'active':
+      case 'approve':
+      case 'approved':
+        return 'Approve';
+      case 'closed':
+      case 'close':
+        return 'Close';
+      case 'hold':
+      case 'on hold':
+        return 'Hold';
+      default:
+        return status;
+    }
   }
 
   Box? _getBoxIfOpen(String boxName) {
@@ -2043,9 +2068,11 @@ class CplSystemCubit extends Cubit<CplSystemState> {
   void approvePtw(String ptwId) {
     if (!state.canApprovePtw) return; // RBAC Guard
 
+    String? resolvedStatus;
     final updated = state.permits.map((p) {
       if (p.id == ptwId) {
         final newStatus = p.status == 'Pending' ? 'Active' : (p.status == 'Active' ? 'Closed' : 'Active');
+        resolvedStatus = newStatus;
         _recordAudit(
           action: 'PTW_APPROVAL',
           targetResource: ptwId,
@@ -2057,12 +2084,15 @@ class CplSystemCubit extends Cubit<CplSystemState> {
     }).toList();
     emit(state.copyWith(permits: updated));
 
-    try {
-      _dioClient?.dio.put('/ptw/$ptwId/approve', data: {
-        'status': 'Active',
+    final targetStatus = resolvedStatus ?? 'Active';
+    _safeBackgroundRequest(
+      (dio) => dio.put('/ptw/$ptwId/approve', data: {
+        'status': targetStatus,
+        'action': _ptwActionForStatus(targetStatus),
         'supervisorId': state.currentUser.empId,
-      }).catchError((_) {});
-    } catch (_) {}
+        'supervisorName': state.currentUser.name,
+      }),
+    );
   }
 
   void setPermitStatus(String ptwId, String newStatus) {
@@ -2081,12 +2111,14 @@ class CplSystemCubit extends Cubit<CplSystemState> {
     }).toList();
     emit(state.copyWith(permits: updated));
 
-    try {
-      _dioClient?.dio.put('/ptw/$ptwId/approve', data: {
+    _safeBackgroundRequest(
+      (dio) => dio.put('/ptw/$ptwId/approve', data: {
         'status': newStatus,
+        'action': _ptwActionForStatus(newStatus),
         'supervisorId': state.currentUser.empId,
-      }).catchError((_) {});
-    } catch (_) {}
+        'supervisorName': state.currentUser.name,
+      }),
+    );
   }
 
   // Emergency Siren Center
@@ -2110,12 +2142,12 @@ class CplSystemCubit extends Cubit<CplSystemState> {
       details: 'CRITICAL SIREN: "$alarmName" activated by ${state.currentUser.name}. Evacuation broadcast triggered.',
     );
 
-    try {
-      _dioClient?.dio.post('/alarms/trigger', data: {
+    _safeBackgroundRequest(
+      (dio) => dio.post('/alarms/trigger', data: {
         'title': alarmName,
         'triggeredBy': state.currentUser.empId,
-      }).catchError((_) {});
-    } catch (_) {}
+      }),
+    );
   }
 
   void clearPlantAlarm() {
@@ -2128,11 +2160,11 @@ class CplSystemCubit extends Cubit<CplSystemState> {
       details: 'All-clear drill confirmed. Siren silenced by ${state.currentUser.name}.',
     );
 
-    try {
-      _dioClient?.dio.post('/alarms/clear', data: {
+    _safeBackgroundRequest(
+      (dio) => dio.post('/alarms/clear', data: {
         'clearedBy': state.currentUser.empId,
-      }).catchError((_) {});
-    } catch (_) {}
+      }),
+    );
   }
 
   // Training & QR
@@ -2209,9 +2241,9 @@ class CplSystemCubit extends Cubit<CplSystemState> {
       details: 'Worker $empId PPE ($ppeKey) verified.',
     );
 
-    try {
-      _dioClient?.dio.put('/roster/$empId/ppe', data: {'ppeType': ppeKey}).catchError((_) {});
-    } catch (_) {}
+    _safeBackgroundRequest(
+      (dio) => dio.put('/roster/$empId/ppe', data: {'ppeType': ppeKey}),
+    );
   }
 
   void toggleWorkerPpe(String empId, String ppeKey) => togglePpe(empId, ppeKey);

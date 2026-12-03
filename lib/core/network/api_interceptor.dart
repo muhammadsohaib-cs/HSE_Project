@@ -19,7 +19,8 @@ class AuthInterceptor extends QueuedInterceptor {
   ) async {
     // Add auth token if not an unauthenticated endpoint
     final isAuthEndpoint = options.path.contains('/auth/login') ||
-        options.path.contains('/auth/register');
+        options.path.contains('/auth/register') ||
+        options.path.contains('/auth/refresh');
 
     if (!isAuthEndpoint) {
       final token = await _secureStorage.getAccessToken();
@@ -28,7 +29,12 @@ class AuthInterceptor extends QueuedInterceptor {
       }
     }
 
-    options.headers['Content-Type'] = 'application/json';
+    if (options.data is FormData) {
+      // Let Dio generate the proper multipart/form-data; boundary=... header
+      options.headers.remove('Content-Type');
+    } else {
+      options.headers['Content-Type'] ??= 'application/json';
+    }
     options.headers['Accept'] = 'application/json';
 
     return handler.next(options);
@@ -39,41 +45,81 @@ class AuthInterceptor extends QueuedInterceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    // Handle 401 Unauthorized for token refresh
-    if (err.response?.statusCode == 401) {
+    final requestOptions = err.requestOptions;
+    final isAuthEndpoint = requestOptions.path.contains('/auth/login') ||
+        requestOptions.path.contains('/auth/register') ||
+        requestOptions.path.contains('/auth/refresh');
+    final alreadyRetried = requestOptions.extra['_authRetried'] == true;
+
+    // Handle 401 Unauthorized for token refresh without deadlocking QueuedInterceptor
+    if (err.response?.statusCode == 401 && !isAuthEndpoint && !alreadyRetried) {
       final refreshToken = await _secureStorage.getRefreshToken();
       if (refreshToken != null && refreshToken.isNotEmpty) {
+        // Use a dedicated Dio instance without AuthInterceptor to avoid deadlocking QueuedInterceptor
+        final refreshDio = Dio(
+          BaseOptions(
+            baseUrl: _dio.options.baseUrl,
+            connectTimeout: _dio.options.connectTimeout,
+            receiveTimeout: _dio.options.receiveTimeout,
+            responseType: ResponseType.json,
+            headers: const {'Accept': 'application/json'},
+          ),
+        );
+
         try {
-          // Attempt token refresh
-          final response = await _dio.post(
+          final response = await refreshDio.post(
             ApiEndpoints.refreshToken,
-            data: {'refresh_token': refreshToken},
+            data: {
+              'refreshToken': refreshToken,
+              'refresh_token': refreshToken,
+            },
           );
 
-          if (response.statusCode == 200) {
-            final newAccess = response.data['access_token'] as String;
-            final newRefresh = response.data['refresh_token'] as String;
+          if (response.statusCode == 200 && response.data is Map) {
+            final data = Map<String, dynamic>.from(response.data as Map);
+            final newAccess =
+                (data['accessToken'] ?? data['token'] ?? data['access_token'])
+                    ?.toString();
+            final newRefresh =
+                (data['refreshToken'] ?? data['refresh_token'])?.toString() ??
+                    refreshToken;
 
-            await _secureStorage.saveAuthTokens(
-              accessToken: newAccess,
-              refreshToken: newRefresh,
-            );
+            if (newAccess != null && newAccess.isNotEmpty) {
+              await _secureStorage.saveAuthTokens(
+                accessToken: newAccess,
+                refreshToken: newRefresh,
+              );
 
-            // Retry original request with new token
-            final requestOptions = err.requestOptions;
-            requestOptions.headers['Authorization'] = 'Bearer $newAccess';
+              // Retry original request via the clean Dio instance with the refreshed token
+              requestOptions.headers['Authorization'] = 'Bearer $newAccess';
+              requestOptions.extra['_authRetried'] = true;
+              if (requestOptions.data is FormData) {
+                requestOptions.headers.remove('Content-Type');
+              }
 
-            final retryResponse = await _dio.fetch(requestOptions);
-            return handler.resolve(retryResponse);
+              final retryResponse = await refreshDio.fetch(requestOptions);
+              return handler.resolve(retryResponse);
+            }
           }
-        } catch (refreshError) {
-          // Refresh failed, clear session and force login
-          await _secureStorage.clearSession();
+
+          // Refresh response did not contain a valid token; clear session cleanly
+          await _clearSessionSafely();
+        } catch (_) {
+          // Refresh failed; clear session cleanly and propagate original error
+          await _clearSessionSafely();
+        } finally {
+          refreshDio.close();
         }
       }
     }
 
     return handler.next(err);
+  }
+
+  Future<void> _clearSessionSafely() async {
+    try {
+      await _secureStorage.clearSession();
+    } catch (_) {}
   }
 }
 

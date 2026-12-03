@@ -1008,7 +1008,7 @@ router.post('/smtp-test', authenticateToken, requireHseManager, async (req, res)
 
 // POST /api/auth/refresh
 router.post('/refresh', (req, res) => {
-  const { refreshToken } = req.body;
+  const refreshToken = req.body?.refreshToken || req.body?.refresh_token;
   if (!refreshToken) {
     return res.status(401).json({ success: false, message: 'Missing refresh token.' });
   }
@@ -1019,13 +1019,26 @@ router.post('/refresh', (req, res) => {
     }
 
     const db = readDb();
-    const user = db.users.find((u) => u.id === decoded.id && u.isActive !== false);
+    const user = db.users.find(
+      (u) =>
+        u.id === decoded.id &&
+        u.isActive !== false &&
+        u.status !== 'Blocked' &&
+        u.status !== 'Rejected'
+    );
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found or deactivated.' });
     }
 
     const tokens = generateTokens(user);
-    return res.json({ success: true, ...tokens });
+    return res.json({
+      success: true,
+      token: tokens.accessToken,
+      accessToken: tokens.accessToken,
+      access_token: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      refresh_token: tokens.refreshToken,
+    });
   });
 });
 

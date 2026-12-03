@@ -49,10 +49,16 @@ router.post('/', (req, res) => {
   return res.status(201).json({ success: true, message: 'PTW submitted for safety supervisor authorization.', permit: newPtw });
 });
 
-// PUT /api/v1/ptw/:id/approve (Supervisory Approval / Release)
+// PUT /api/v1/ptw/:id/approve (Supervisory Approval / Hold / Close)
 router.put('/:id/approve', (req, res) => {
   const { id } = req.params;
-  const { supervisorId = 'CP-EMP-1002', supervisorName = 'Asim Raza', action = 'Approve', coords } = req.body;
+  const {
+    supervisorId = 'CP-EMP-1002',
+    supervisorName = 'Asim Raza',
+    status,
+    action,
+    coords,
+  } = req.body || {};
 
   const db = readDb();
   const index = db.permits.findIndex(p => p.id === id);
@@ -60,7 +66,25 @@ router.put('/:id/approve', (req, res) => {
     return res.status(404).json({ success: false, message: 'Permit not found.' });
   }
 
-  const newStatus = action.toLowerCase() === 'approve' ? 'Active' : 'Hold';
+  const candidate = String(status || action || 'Approve').trim().toLowerCase();
+  let newStatus = 'Hold';
+  if (candidate === 'active' || candidate === 'approve' || candidate === 'approved') {
+    newStatus = 'Active';
+  } else if (candidate === 'closed' || candidate === 'close' || candidate === 'completed') {
+    newStatus = 'Closed';
+  } else if (candidate === 'pending') {
+    newStatus = 'Pending';
+  } else if (
+    candidate === 'hold' ||
+    candidate === 'on hold' ||
+    candidate === 'suspend' ||
+    candidate === 'suspended' ||
+    candidate === 'reject' ||
+    candidate === 'rejected'
+  ) {
+    newStatus = 'Hold';
+  }
+
   db.permits[index].status = newStatus;
   db.permits[index].approvedBy = `${supervisorName} (${supervisorId})`;
   writeDb(db);
