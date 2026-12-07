@@ -49,12 +49,6 @@ class ApiEndpoints {
   static const String ptw = '/ptw';
   static String ptwApprove(String id) => '/ptw/$id/approve';
 
-  // Alarms
-  static const String alarms = '/alarms';
-  static const String triggerAlarm = '/alarms/trigger';
-  static const String clearAlarm = '/alarms/clear';
-  static String acknowledgeAlarm(String id) => '/alarms/$id/acknowledge';
-
   // Roster & PPE
   static const String roster = '/roster';
   static String workerPpe(String empId) => '/roster/$empId/ppe';

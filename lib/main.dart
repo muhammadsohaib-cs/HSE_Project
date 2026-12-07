@@ -4,7 +4,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
 import 'core/network/dio_client.dart';
-import 'core/platform/audio_service.dart';
 import 'core/storage/hive_boxes.dart';
 import 'core/storage/offline_sync_queue.dart';
 import 'core/storage/secure_storage_service.dart';
@@ -34,12 +33,6 @@ import 'features/checklists/data/repositories/checklist_repository_impl.dart';
 import 'features/checklists/domain/usecases/checklist_usecases.dart';
 import 'features/checklists/presentation/cubit/checklist_cubit.dart';
 
-import 'features/emergency_alarms/data/datasources/alarm_local_data_source.dart';
-import 'features/emergency_alarms/data/datasources/alarm_remote_data_source.dart';
-import 'features/emergency_alarms/data/repositories/alarm_repository_impl.dart';
-import 'features/emergency_alarms/domain/usecases/alarm_usecases.dart';
-import 'features/emergency_alarms/presentation/cubit/alarm_cubit.dart';
-
 import 'features/training/data/datasources/training_local_data_source.dart';
 import 'features/training/data/datasources/training_remote_data_source.dart';
 import 'features/training/data/repositories/training_repository_impl.dart';
@@ -57,7 +50,6 @@ void main() async {
     await Hive.openBox(HiveBoxes.checklistsBox);
     await Hive.openBox(HiveBoxes.checklistTemplatesBox);
     await Hive.openBox(HiveBoxes.trainingsBox);
-    await Hive.openBox(HiveBoxes.alarmsBox);
     await Hive.openBox(HiveBoxes.auditLogsBox);
     await Hive.openBox(HiveBoxes.rosterBox);
     await Hive.openBox(HiveBoxes.permitsBox);
@@ -71,12 +63,6 @@ void main() async {
   final secureStorage = SecureStorageService();
   final dioClient = DioClient(secureStorage: secureStorage);
   final syncQueue = OfflineSyncQueue();
-  final audioAlarmService = AudioAlarmService();
-  try {
-    await audioAlarmService.init();
-  } catch (e) {
-    debugPrint('AudioAlarmService init notice: $e');
-  }
 
   // Auth Dependencies
   final authLocalDataSource = AuthLocalDataSourceImpl(secureStorage: secureStorage);
@@ -114,17 +100,6 @@ void main() async {
   final submitChecklistAuditUseCase = SubmitChecklistAuditUseCase(checklistRepository);
   final exportShiftTurnoverUseCase = ExportShiftTurnoverUseCase(checklistRepository);
 
-  // Emergency Alarm Dependencies
-  final alarmLocalDataSource = AlarmLocalDataSourceImpl();
-  final alarmRemoteDataSource = AlarmRemoteDataSourceImpl(dio: dioClient.dio);
-  final alarmRepository = AlarmRepositoryImpl(
-    remoteDataSource: alarmRemoteDataSource,
-    localDataSource: alarmLocalDataSource,
-  );
-  final getAlarmsUseCase = GetAlarmsUseCase(alarmRepository);
-  final triggerAlarmUseCase = TriggerAlarmUseCase(alarmRepository);
-  final acknowledgeAlarmUseCase = AcknowledgeAlarmUseCase(alarmRepository);
-
   // Training Dependencies
   final trainingLocalDataSource = TrainingLocalDataSourceImpl();
   final trainingRemoteDataSource = TrainingRemoteDataSourceImpl(dio: dioClient.dio);
@@ -141,7 +116,6 @@ void main() async {
       providers: [
         BlocProvider<CplSystemCubit>(
           create: (_) => CplSystemCubit(
-            audioService: audioAlarmService,
             dioClient: dioClient,
             syncQueue: syncQueue,
             secureStorage: secureStorage,
@@ -170,14 +144,6 @@ void main() async {
             getAuditsUseCase: getChecklistAuditsUseCase,
             submitAuditUseCase: submitChecklistAuditUseCase,
             exportShiftTurnoverUseCase: exportShiftTurnoverUseCase,
-          ),
-        ),
-        BlocProvider<AlarmCubit>(
-          create: (_) => AlarmCubit(
-            getAlarmsUseCase: getAlarmsUseCase,
-            triggerAlarmUseCase: triggerAlarmUseCase,
-            acknowledgeAlarmUseCase: acknowledgeAlarmUseCase,
-            audioAlarmService: audioAlarmService,
           ),
         ),
         BlocProvider<TrainingCubit>(

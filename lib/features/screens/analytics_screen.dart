@@ -480,7 +480,7 @@ class AnalyticsScreen extends StatelessWidget {
                               outgoingSupervisor: state.currentUser.name.isNotEmpty ? state.currentUser.name : 'HSE Officer',
                               checklistsCompleted: state.checklistItems.length,
                               hazardsIdentified: state.hazards.length,
-                              criticalAlarmsCount: state.activeAlarm != null ? 1 : 0,
+                              criticalAlarmsCount: 0,
                               openItems: state.hazards
                                   .take(6)
                                   .map((h) => {

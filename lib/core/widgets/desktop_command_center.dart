@@ -15,7 +15,6 @@ import '../../features/screens/hazard_report_screen.dart';
 import '../../features/screens/risk_matrix_screen.dart';
 import '../../features/screens/checklist_screen.dart';
 import '../../features/screens/ptw_screen.dart';
-import '../../features/screens/alarm_center_screen.dart';
 import '../../features/screens/training_screen.dart';
 import '../../features/screens/roster_screen.dart';
 import '../../features/screens/analytics_screen.dart';
@@ -46,8 +45,6 @@ class _DesktopCommandCenterState extends State<DesktopCommandCenter> {
         return const ChecklistScreen();
       case 5:
         return const PtwScreen();
-      case 6:
-        return const AlarmCenterScreen();
       case 7:
         return const TrainingScreen();
       case 8:
@@ -105,12 +102,11 @@ class _DesktopCommandCenterState extends State<DesktopCommandCenter> {
       ],
     },
     {
-      'section': 'WORKFORCE & EMERGENCY',
-      'sectionUr': 'عملہ اور ایمرجنسی',
+      'section': 'WORKFORCE & TRAINING',
+      'sectionUr': 'عملہ اور ٹریننگ',
       'items': [
         {'title': 'Shift Roster & PPE', 'ur': 'ٹیم روسٹر اور پی پی ای', 'icon': LucideIcons.users, 'index': 8},
         {'title': 'HSE Training & QR', 'ur': 'سیفٹی ٹریننگ اور کیو آر', 'icon': LucideIcons.graduationCap, 'index': 7},
-        {'title': 'Emergency Siren Center', 'ur': 'ایمرجنسی سائرن سینٹر', 'icon': LucideIcons.siren, 'index': 6},
       ],
     },
     {
@@ -431,7 +427,7 @@ class _DesktopCommandCenterState extends State<DesktopCommandCenter> {
                   outgoingSupervisor: state.currentUser.name,
                   checklistsCompleted: state.checklistItems.length,
                   hazardsIdentified: state.hazards.length,
-                  criticalAlarmsCount: state.activeAlarm != null ? 1 : 0,
+                  criticalAlarmsCount: 0,
                   openItems: state.hazards
                       .take(4)
                       .map((h) => {'title': h.title, 'owner': h.reporter})
@@ -461,25 +457,6 @@ class _DesktopCommandCenterState extends State<DesktopCommandCenter> {
                 minimumSize: const Size(0, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-            ),
-            const SizedBox(width: 8),
-
-            // Sleek Emergency SOS Trigger
-            ElevatedButton.icon(
-              onPressed: () => context.read<CplSystemCubit>().setScreenIndex(6),
-              icon: const Icon(LucideIcons.siren, size: 15),
-              label: Text(
-                isUr ? 'ایمرجنسی' : 'SOS Siren',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                elevation: 0,
               ),
             ),
           ],
@@ -743,8 +720,6 @@ class _DesktopCommandCenterState extends State<DesktopCommandCenter> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildDesktopShiftBriefing(state, latestAlertHazard, isUr),
-                        const SizedBox(height: 14),
-                        _buildDesktopEmergencyCard(context, isUr),
                         const SizedBox(height: 14),
                         _buildDesktopQuickActions(context, isUr),
                         const SizedBox(height: 14),
@@ -1831,83 +1806,6 @@ class _DesktopCommandCenterState extends State<DesktopCommandCenter> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildDesktopEmergencyCard(BuildContext context, bool isUr) {
-    return InkWell(
-      onTap: () => context.read<CplSystemCubit>().setScreenIndex(6),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFDC2626),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFDC2626).withAlpha((0.28 * 255).round()),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEF4444),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(LucideIcons.siren, color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isUr ? 'ایمرجنسی سائرن / SOS' : 'EMERGENCY SIREN / SOS',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isUr
-                        ? 'پلانٹ انخلاء اور کنٹرول روم الرٹ کے لیے دبائیں'
-                        : 'Tap for Plant-Wide Evacuation & Control Room Alert',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: Colors.white.withAlpha((0.88 * 255).round()),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Text(
-                'SOS',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFFDC2626),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

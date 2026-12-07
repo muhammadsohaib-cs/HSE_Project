@@ -18,7 +18,6 @@ class CplSystemState extends Equatable {
   final String checklistCategoryFilter;
   final List<PtwItem> permits;
   final String ptwFilter;
-  final String? activeAlarm;
   final List<EmailLogItem> emailLogs;
   final List<TrainingModule> trainings;
   final bool qrCheckedIn;
@@ -51,7 +50,6 @@ class CplSystemState extends Equatable {
     this.checklistCategoryFilter = 'All',
     required this.permits,
     required this.ptwFilter,
-    this.activeAlarm,
     required this.emailLogs,
     required this.trainings,
     required this.qrCheckedIn,
@@ -146,7 +144,6 @@ class CplSystemState extends Equatable {
     String? checklistCategoryFilter,
     List<PtwItem>? permits,
     String? ptwFilter,
-    String? Function()? activeAlarm,
     List<EmailLogItem>? emailLogs,
     List<TrainingModule>? trainings,
     bool? qrCheckedIn,
@@ -179,7 +176,6 @@ class CplSystemState extends Equatable {
       checklistCategoryFilter: checklistCategoryFilter ?? this.checklistCategoryFilter,
       permits: permits ?? this.permits,
       ptwFilter: ptwFilter ?? this.ptwFilter,
-      activeAlarm: activeAlarm != null ? activeAlarm() : this.activeAlarm,
       emailLogs: emailLogs ?? this.emailLogs,
       trainings: trainings ?? this.trainings,
       qrCheckedIn: qrCheckedIn ?? this.qrCheckedIn,
@@ -215,7 +211,6 @@ class CplSystemState extends Equatable {
         checklistCategoryFilter,
         permits,
         ptwFilter,
-        activeAlarm,
         emailLogs,
         trainings,
         qrCheckedIn,

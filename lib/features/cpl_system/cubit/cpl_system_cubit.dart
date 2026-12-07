@@ -7,7 +7,6 @@ import 'package:socket_io_client/socket_io_client.dart' as IO;
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/constants/cpl_checklists_data.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../../core/platform/audio_service.dart';
 import '../../../../core/storage/hive_boxes.dart';
 import '../../../../core/storage/offline_sync_queue.dart';
 import '../../../../core/storage/secure_storage_service.dart';
@@ -15,19 +14,16 @@ import '../models/cpl_models.dart';
 import 'cpl_system_state.dart';
 
 class CplSystemCubit extends Cubit<CplSystemState> {
-  final AudioAlarmService _audioService;
   final DioClient? _dioClient;
   final OfflineSyncQueue? _syncQueue;
   final SecureStorageService? _secureStorage;
   IO.Socket? _socket;
 
   CplSystemCubit({
-    AudioAlarmService? audioService,
     DioClient? dioClient,
     OfflineSyncQueue? syncQueue,
     SecureStorageService? secureStorage,
-  })  : _audioService = audioService ?? AudioAlarmService(),
-        _dioClient = dioClient,
+  })  : _dioClient = dioClient,
         _syncQueue = syncQueue,
         _secureStorage = secureStorage,
         super(_initialState);
@@ -304,7 +300,6 @@ class CplSystemCubit extends Cubit<CplSystemState> {
         lotoTags: 'Lifeline Anchor Verified',
       ),
     ],
-    activeAlarm: null,
     emailLogs: const [
       EmailLogItem(
         id: 'EM-904',
@@ -897,25 +892,7 @@ class CplSystemCubit extends Cubit<CplSystemState> {
       _socket?.connect();
 
       _socket?.on('connect', (_) {
-        debugPrint('[Socket.io Client] Connected to CPL Alert Gateway: $socketUri');
-      });
-
-      _socket?.on('alarm:triggered', (data) {
-        debugPrint('[Socket.io Client] Real-time Plant Siren Triggered: $data');
-        final title = data is Map ? (data['title']?.toString() ?? 'PLANT EMERGENCY SIREN') : data.toString();
-        emit(state.copyWith(activeAlarm: () => title));
-        _audioService.playSiren();
-        _recordAudit(
-          action: 'REALTIME_ALARM_RECEIVED',
-          targetResource: 'SIREN_BROADCAST',
-          details: 'Real-time emergency siren broadcast received from server: "$title".',
-        );
-      });
-
-      _socket?.on('alarm:cleared', (data) {
-        debugPrint('[Socket.io Client] Real-time All-Clear Drill Cleared: $data');
-        emit(state.copyWith(activeAlarm: () => null));
-        _audioService.stopSiren();
+        debugPrint('[Socket.io Client] Connected to CPL Telemetry Gateway: $socketUri');
       });
     } catch (e) {
       debugPrint('Socket.io client notice: $e');
@@ -1015,16 +992,7 @@ class CplSystemCubit extends Cubit<CplSystemState> {
       }
     } catch (_) {}
 
-    // 5. Fetch Alarms
-    try {
-      final res = await client.dio.get('/alarms');
-      if (res.statusCode == 200) {
-        final active = res.data['activeAlarm'] as String?;
-        emit(state.copyWith(activeAlarm: () => active));
-      }
-    } catch (_) {}
-
-    // 6. Fetch Pending User Registrations
+    // 5. Fetch Pending User Registrations
     try {
       final res = await client.dio.get('/auth/pending-users');
       if (res.statusCode == 200 && res.data['pendingUsers'] != null) {
@@ -2117,52 +2085,6 @@ class CplSystemCubit extends Cubit<CplSystemState> {
         'action': _ptwActionForStatus(newStatus),
         'supervisorId': state.currentUser.empId,
         'supervisorName': state.currentUser.name,
-      }),
-    );
-  }
-
-  // Emergency Siren Center
-  void triggerPlantAlarm(String alarmName) {
-    _audioService.playSiren();
-    final newLog = EmailLogItem(
-      id: 'EM-${905 + state.emailLogs.length}',
-      to: 'all-shift-engineers@chiniotpower.com',
-      subject: '[CRITICAL SIREN] $alarmName Triggered at Chiniot Plant!',
-      time: 'Just now',
-      status: 'Sent (Gateway)',
-    );
-    emit(state.copyWith(
-      activeAlarm: () => alarmName,
-      emailLogs: [newLog, ...state.emailLogs],
-    ));
-
-    _recordAudit(
-      action: 'PLANT_SIREN_TRIGGERED',
-      targetResource: 'PLANT_WIDE',
-      details: 'CRITICAL SIREN: "$alarmName" activated by ${state.currentUser.name}. Evacuation broadcast triggered.',
-    );
-
-    _safeBackgroundRequest(
-      (dio) => dio.post('/alarms/trigger', data: {
-        'title': alarmName,
-        'triggeredBy': state.currentUser.empId,
-      }),
-    );
-  }
-
-  void clearPlantAlarm() {
-    _audioService.stopBuzzer();
-    emit(state.copyWith(activeAlarm: () => null));
-
-    _recordAudit(
-      action: 'PLANT_SIREN_ALL_CLEAR',
-      targetResource: 'PLANT_WIDE',
-      details: 'All-clear drill confirmed. Siren silenced by ${state.currentUser.name}.',
-    );
-
-    _safeBackgroundRequest(
-      (dio) => dio.post('/alarms/clear', data: {
-        'clearedBy': state.currentUser.empId,
       }),
     );
   }

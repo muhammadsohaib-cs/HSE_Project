@@ -331,9 +331,7 @@ class DashboardScreen extends StatelessWidget {
 
               // 2. Dynamic Shift Briefing / Critical Alert Banner
               InkWell(
-                onTap: () => context
-                    .read<CplSystemCubit>()
-                    .setScreenIndex(state.activeAlarm != null ? 6 : 2),
+                onTap: () => context.read<CplSystemCubit>().setScreenIndex(2),
                 borderRadius: BorderRadius.circular(16),
                 child: _buildDynamicAlertBanner(state, latestAlertHazard, isUrdu),
               ),
@@ -343,11 +341,7 @@ class DashboardScreen extends StatelessWidget {
               _buildSafetyStreakHeroCard(state, user, isUrdu),
               const SizedBox(height: 12),
 
-              // 4. Emergency Siren / SOS Trigger Card (Solid Crimson)
-              _buildEmergencySirenCard(context, lang, isUrdu),
-              const SizedBox(height: 12),
-
-              // 5. Live Operational Metrics Grid (4 Dynamic State-Computed KPIs)
+              // 4. Live Operational Metrics Grid (4 Dynamic State-Computed KPIs)
               Row(
                 children: [
                   Expanded(
@@ -722,130 +716,11 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildEmergencySirenCard(
-    BuildContext context,
-    String lang,
-    bool isUrdu,
-  ) {
-    return InkWell(
-      onTap: () => context.read<CplSystemCubit>().setScreenIndex(6),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFDC2626),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFDC2626).withAlpha((0.28 * 255).round()),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEF4444),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(LucideIcons.siren, color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isUrdu ? 'ایمرجنسی سائرن / SOS' : 'EMERGENCY SIREN / SOS',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isUrdu
-                        ? 'پلانٹ انخلاء اور کنٹرول روم الرٹ کے لیے دبائیں'
-                        : 'Tap for Plant-Wide Evacuation & Control Room Alert',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: Colors.white.withAlpha((0.88 * 255).round()),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'SOS',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFFDC2626),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildDynamicAlertBanner(
     CplSystemState state,
     HazardItem? latestAlertHazard,
     bool isUrdu,
   ) {
-    if (state.activeAlarm != null) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: CplColors.red50,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: CplColors.red600),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: CplColors.red600,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(LucideIcons.siren, color: Colors.white, size: 17),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                isUrdu
-                    ? 'ایمرجنسی الرٹ فعال: ${state.activeAlarm}'
-                    : 'EMERGENCY SIREN ACTIVE: ${state.activeAlarm}',
-                style: CplTypography.body(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.bold,
-                  color: CplColors.red700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     if (state.hazards.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(12),

@@ -676,12 +676,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> with SingleTickerPr
           desc: 'Consolidated PDF report of overnight checklists and muster count dispatched to VP Operations.',
           isActive: true,
         ),
-        const SizedBox(height: 8),
-        _buildTriggerCard(
-          title: 'Rescue 1122 Automated Standby',
-          desc: 'Emergency webhook dispatch triggered whenever plant siren is sounded.',
-          isActive: true,
-        ),
         const SizedBox(height: 32),
       ],
     );

@@ -11,7 +11,6 @@ import '../../features/screens/hazard_report_screen.dart';
 import '../../features/screens/risk_matrix_screen.dart';
 import '../../features/screens/checklist_screen.dart';
 import '../../features/screens/ptw_screen.dart';
-import '../../features/screens/alarm_center_screen.dart';
 import '../../features/screens/training_screen.dart';
 import '../../features/screens/roster_screen.dart';
 import '../../features/screens/analytics_screen.dart';
@@ -36,8 +35,6 @@ class ResponsiveShell extends StatelessWidget {
         return const ChecklistScreen();
       case 5:
         return const PtwScreen();
-      case 6:
-        return const AlarmCenterScreen();
       case 7:
         return const TrainingScreen();
       case 8:
@@ -59,7 +56,6 @@ class ResponsiveShell extends StatelessWidget {
     {'title': '5×5 Risk Matrix & CAPA', 'ur': '5×5 رسک میٹرکس اور CAPA', 'icon': LucideIcons.grid3x3, 'index': 3},
     {'title': 'Daily Safety Checklist', 'ur': 'روزانہ حفاظتی چیک لسٹ', 'icon': LucideIcons.clipboardCheck, 'index': 4},
     {'title': 'Permit to Work & LOTO', 'ur': 'پرمٹ ٹو ورک اور LOTO', 'icon': LucideIcons.lock, 'index': 5},
-    {'title': 'Emergency Siren Dispatch', 'ur': 'ایمرجنسی سائرن سینٹر', 'icon': LucideIcons.siren, 'index': 6},
     {'title': 'HSE Training & QR Pass', 'ur': 'سیفٹی ٹریننگ اور کیو آر', 'icon': LucideIcons.graduationCap, 'index': 7},
     {'title': 'Shift Roster & PPE Roll', 'ur': 'ٹیم روسٹر اور پی پی ای', 'icon': LucideIcons.users, 'index': 8},
     {'title': 'Safety Analytics & Reports', 'ur': 'اینالیٹکس اور پی ڈی ایف', 'icon': LucideIcons.barChart3, 'index': 9},

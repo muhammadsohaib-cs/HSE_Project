@@ -9,9 +9,6 @@ import '../../../../core/utils/pdf_generator.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../checklists/presentation/cubit/checklist_cubit.dart';
-import '../../../checklists/presentation/cubit/checklist_state.dart';
-import '../../../emergency_alarms/presentation/cubit/alarm_cubit.dart';
-import '../../../emergency_alarms/presentation/cubit/alarm_state.dart';
 import '../../../hazards/domain/entities/hazard.dart';
 import '../../../hazards/presentation/cubit/hazard_cubit.dart';
 import '../../../hazards/presentation/cubit/hazard_state.dart';
@@ -36,7 +33,6 @@ class _DashboardPageState extends State<DashboardPage> {
   void _refreshAll() {
     context.read<HazardCubit>().loadHazards();
     context.read<ChecklistCubit>().loadChecklists();
-    context.read<AlarmCubit>().loadAlarms();
     final authState = context.read<AuthCubit>().state;
     String empId = 'CP-EMP-1002';
     if (authState is Authenticated) empId = authState.user.employeeId;
@@ -133,21 +129,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 _buildKpiMetricsRow(isDesktop),
                 const SizedBox(height: 24),
 
-                // 2-Column Desktop Grid or Stacked Mobile (Plant Zone Hazard Heatmap & Critical Alarms)
-                if (isDesktop)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 3, child: _buildZoneRiskOverviewCard()),
-                      const SizedBox(width: 20),
-                      Expanded(flex: 2, child: _buildActiveAlarmsFeedCard()),
-                    ],
-                  )
-                else ...[
-                  _buildZoneRiskOverviewCard(),
-                  const SizedBox(height: 20),
-                  _buildActiveAlarmsFeedCard(),
-                ],
+                // Plant Zone Hazard Heatmap
+                _buildZoneRiskOverviewCard(),
 
                 const SizedBox(height: 28),
 
@@ -316,83 +299,6 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   );
                 }),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildActiveAlarmsFeedCard() {
-    return BlocBuilder<AlarmCubit, AlarmState>(
-      builder: (context, state) {
-        final List alarms = state is AlarmLoaded ? state.alarms : [];
-
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Emergency Alarms Stream',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    Icon(Icons.notifications_active_outlined, color: AppColors.emergencyRed, size: 20),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (alarms.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24.0),
-                    child: Center(
-                      child: Text(
-                        'No active alarms. Plant operating in safe status.',
-                        style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 13),
-                      ),
-                    ),
-                  )
-                else
-                  ...alarms.take(3).map((a) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundDark,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.borderDark),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                a.plantArea,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                              ),
-                              Text(
-                                a.severityLevel.title,
-                                style: const TextStyle(color: AppColors.emergencyRed, fontSize: 11, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            a.description,
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryDark),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
               ],
             ),
           ),

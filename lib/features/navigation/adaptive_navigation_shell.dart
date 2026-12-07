@@ -6,7 +6,6 @@ import '../auth/presentation/cubit/auth_cubit.dart';
 import '../auth/presentation/cubit/auth_state.dart';
 import '../checklists/presentation/pages/checklists_page.dart';
 import '../dashboard/presentation/pages/dashboard_page.dart';
-import '../emergency_alarms/presentation/pages/alarm_dispatch_page.dart';
 import '../hazards/presentation/pages/hazards_list_page.dart';
 import '../training/presentation/pages/training_tracker_page.dart';
 
@@ -24,7 +23,6 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell> {
     DashboardPage(),
     HazardsListPage(),
     ChecklistsPage(),
-    AlarmDispatchPage(),
     TrainingTrackerPage(),
   ];
 
@@ -142,11 +140,6 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell> {
                   label: Text('Checklists'),
                 ),
                 NavigationRailDestination(
-                  icon: Icon(Icons.campaign_outlined),
-                  selectedIcon: Icon(Icons.campaign_rounded, color: AppColors.emergencyRed),
-                  label: Text('Emergency Alarms'),
-                ),
-                NavigationRailDestination(
                   icon: Icon(Icons.school_outlined),
                   selectedIcon: Icon(Icons.school_rounded, color: Colors.purpleAccent),
                   label: Text('Safety Training'),
@@ -193,11 +186,6 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell> {
             icon: Icon(Icons.checklist_rtl_outlined),
             selectedIcon: Icon(Icons.checklist_rtl_rounded),
             label: 'Checklists',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign_rounded),
-            label: 'Alarms',
           ),
           NavigationDestination(
             icon: Icon(Icons.school_outlined),

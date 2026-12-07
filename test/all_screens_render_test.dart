@@ -10,7 +10,6 @@ import 'package:chiniot_power_hse/features/screens/hazard_report_screen.dart';
 import 'package:chiniot_power_hse/features/screens/risk_matrix_screen.dart';
 import 'package:chiniot_power_hse/features/screens/checklist_screen.dart';
 import 'package:chiniot_power_hse/features/screens/ptw_screen.dart';
-import 'package:chiniot_power_hse/features/screens/alarm_center_screen.dart';
 import 'package:chiniot_power_hse/features/screens/training_screen.dart';
 import 'package:chiniot_power_hse/features/screens/roster_screen.dart';
 import 'package:chiniot_power_hse/features/screens/admin_panel_screen.dart';
@@ -82,7 +81,6 @@ void main() {
         'RiskMatrixScreen': const RiskMatrixScreen(),
         'ChecklistScreen': const ChecklistScreen(),
         'PtwScreen': const PtwScreen(),
-        'AlarmCenterScreen': const AlarmCenterScreen(),
         'TrainingScreen': const TrainingScreen(),
         'RosterScreen': const RosterScreen(),
         'AnalyticsScreen': const AnalyticsScreen(),

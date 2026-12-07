@@ -10,7 +10,6 @@ const authRoutes = require('./routes/auth');
 const hazardsRoutes = require('./routes/hazards');
 const checklistsRoutes = require('./routes/checklists');
 const ptwRoutes = require('./routes/ptw');
-const alarmsRoutes = require('./routes/alarms');
 const rosterRoutes = require('./routes/roster');
 const analyticsRoutes = require('./routes/analytics');
 const auditRoutes = require('./routes/audit');
@@ -68,7 +67,6 @@ const registerRoutes = (prefix) => {
   app.use(`${prefix}/hazards`, hazardsRoutes);
   app.use(`${prefix}/checklists`, checklistsRoutes);
   app.use(`${prefix}/ptw`, ptwRoutes);
-  app.use(`${prefix}/alarms`, alarmsRoutes);
   app.use(`${prefix}/roster`, rosterRoutes);
   app.use(`${prefix}/analytics`, analyticsRoutes);
   app.use(`${prefix}/audit`, auditRoutes);
